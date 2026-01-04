@@ -16,11 +16,6 @@ fn run(input: &str) -> i64 {
         );
     }
 
-    // Not sure if the following sort and dedupe is necessary... I get a different count without
-    // it!
-    database.sort();
-    database.dedup_by(|a, b| a == b);
-
     database
         .iter()
         .fold(0, |count, (start, end)| count + (end - start) + 1)
