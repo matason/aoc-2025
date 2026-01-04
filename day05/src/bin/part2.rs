@@ -33,17 +33,22 @@ fn run(input: &str) -> i64 {
 }
 
 fn add_range(mut start: i64, mut end: i64, database: &mut Vec<(i64, i64)>) -> () {
-    // Recently added this check: don't add a range I already have in the collection.
-    if database
+    let ive_seen_you_before = database
         .iter()
         .find(|range| **range == (start, end))
-        .is_some()
-    {
+        .is_some();
+
+    if ive_seen_you_before == true {
         return;
     }
 
     for i in 0..database.len() {
         let (current_start, current_end) = database[i];
+
+        // If an incoming range is entirely within an existing range, DON'T ADD IT!
+        if start >= current_start && end <= current_end {
+            return;
+        }
 
         // If the incoming range doesn't overlap an existing range, skip on.
         if end < current_start || start > current_end {
@@ -68,11 +73,7 @@ fn add_range(mut start: i64, mut end: i64, database: &mut Vec<(i64, i64)>) -> ()
     }
 
     // And if we get here, we have a range we haven't seen before, so push it. Push it real good.
-    if database
-        .iter()
-        .find(|range| **range == (start, end))
-        .is_none()
-    {
+    if ive_seen_you_before == false {
         database.push((start, end));
     }
 }
