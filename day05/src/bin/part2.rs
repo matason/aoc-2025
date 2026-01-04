@@ -61,7 +61,7 @@ fn add_range(mut start: i64, mut end: i64, database: &mut Vec<(i64, i64)>) -> ()
         }
 
         // If we get here, we are covering two scenarios:
-        // - partial overlap of an existing range, so we extend the bound
+        // - partial overlap of an existing range, so we extend the relevant bound
         // - an entire encapsulation of an existing range, replace it entirely
         database.remove(i);
         return add_range(start, end, database);
