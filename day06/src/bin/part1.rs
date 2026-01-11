@@ -17,21 +17,23 @@ fn run(input: &str) -> i64 {
         .filter_map(|s| s.parse::<i64>().ok())
         .collect::<Vec<_>>();
 
-    let symbols_length: i32 = symbols.len().try_into().unwrap();
-    let line_count: i32 = TryInto::<i32>::try_into(numbers.len()).unwrap() / symbols_length;
+    let column_count: i32 = symbols.len().try_into().unwrap();
+    let line_count: i32 = TryInto::<i32>::try_into(numbers.len()).unwrap() / column_count;
 
     let mut total = 0;
-    for column_number in 0..symbols_length {
-        let mut column: Vec<i64> = vec![];
-        for n in 0..line_count {
-            let index: usize = ((n * symbols_length) + column_number).try_into().unwrap();
-            column.push(numbers[index]);
+    for column_number in 0..column_count {
+        let mut values: Vec<i64> = vec![];
+        for line_number in 0..line_count {
+            let index: usize = ((line_number * column_count) + column_number)
+                .try_into()
+                .unwrap();
+            values.push(numbers[index]);
         }
 
         let symbol_index: usize = column_number.try_into().unwrap();
         match symbols[symbol_index] {
-            "*" => total += column.iter().product::<i64>(),
-            "+" => total += column.iter().sum::<i64>(),
+            "*" => total += values.iter().product::<i64>(),
+            "+" => total += values.iter().sum::<i64>(),
             _ => panic!("Oh, heavens above. I didn't expect that!"),
         }
     }
