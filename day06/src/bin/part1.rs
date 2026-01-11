@@ -11,8 +11,8 @@ fn run(input: &str) -> i64 {
         .split_whitespace()
         .collect::<Vec<_>>();
 
-    let numbers = input.replace("\n", " ");
-    let numbers = numbers
+    let numbers = input
+        .replace("\n", " ")
         .split_whitespace()
         .filter_map(|s| s.parse::<i64>().ok())
         .collect::<Vec<_>>();
