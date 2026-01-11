@@ -11,29 +11,21 @@ fn run(input: &str) -> i64 {
         .split_whitespace()
         .collect::<Vec<_>>();
 
-    let numbers_without_newlines = input.replace("\n", " ");
-    let numbers = numbers_without_newlines
+    let numbers = input.replace("\n", " ");
+    let numbers = numbers
         .split_whitespace()
+        .filter_map(|s| s.parse::<i64>().ok())
         .collect::<Vec<_>>();
 
-    let mut integers: Vec<i64> = vec![];
-    for i in 0..numbers.iter().count() {
-        let result = numbers[i].parse::<i64>();
-        if result.is_ok() {
-            integers.push(result.ok().unwrap());
-        }
-    }
-
     let symbols_length: i32 = symbols.len().try_into().unwrap();
-    let integers_length: i32 = integers.len().try_into().unwrap();
-    let line_count: i32 = integers_length / symbols_length;
+    let line_count: i32 = TryInto::<i32>::try_into(numbers.len()).unwrap() / symbols_length;
 
     let mut total = 0;
     for column_number in 0..symbols_length {
         let mut column: Vec<i64> = vec![];
         for n in 0..line_count {
             let index: usize = ((n * symbols_length) + column_number).try_into().unwrap();
-            column.push(integers[index]);
+            column.push(numbers[index]);
         }
 
         let symbol_index: usize = column_number.try_into().unwrap();
