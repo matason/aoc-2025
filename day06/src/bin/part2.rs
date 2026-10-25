@@ -5,15 +5,15 @@ fn main() {
 
 fn run(input: &str) -> i64 {
     // Split the input on new lines.
-    let mut rows = input.lines().collect::<Vec<_>>();
+    let mut rows: Vec<&str> = input.lines().collect();
     // Pop off the last row, which are the operators, but also maybe whitespace.
-    let operators = rows.pop().unwrap();
+    let operators: &str = rows.pop().unwrap();
 
     // Create something to hold a column of numbers.
     let mut col: Vec<i64> = Vec::new();
 
     // And something to hold our number as we build it.
-    let mut number = String::new();
+    let mut number: String = String::new();
 
     // And an accumulator for the total.
     let mut total: i64 = 0;
@@ -33,18 +33,23 @@ fn run(input: &str) -> i64 {
                     continue;
                 }
 
+                // We have a number, parse it and push it.
                 col.push(number.trim().parse().unwrap());
+                // Clear number, so we can start building the next one.
                 number.clear();
 
+                // Do the math if we've reached a math operator.
                 match operator {
                     '*' => {
                         total += col.iter().product::<i64>();
 
+                        // Clear out the column, so we can start the next.
                         col.clear();
                     }
                     '+' => {
                         total += col.iter().sum::<i64>();
 
+                        // Clear out the column, so we can start the next.
                         col.clear();
                     }
                     _ => (),
