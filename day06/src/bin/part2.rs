@@ -4,14 +4,22 @@ fn main() {
 }
 
 fn run(input: &str) -> i64 {
+    // Split the input on new lines.
     let mut rows = input.lines().collect::<Vec<_>>();
-    let symbols = rows.pop().unwrap();
-    let mut cols: Vec<String> = Vec::new();
+    // Pop off the last row, which are the operators, but also maybe whitespace.
+    let operators = rows.pop().unwrap();
+
+    // Create something to hold a column of numbers.
+    let mut col: Vec<i64> = Vec::new();
+
+    // And an accumulator for the total.
     let mut total: i64 = 0;
 
-    for i in (0..symbols.len()).rev() {
-        let symbol = symbols.chars().nth(i).unwrap();
-        match symbol {
+    // Iterate over the operators in reverse.
+    for i in (0..operators.len()).rev() {
+        // Operator maybe whitespace, which means either a gutter between columns or a column.
+        let operator = operators.chars().nth(i).unwrap();
+        match operator {
             '*' | '+' | ' ' => {
                 let mut number = String::new();
 
@@ -19,28 +27,23 @@ fn run(input: &str) -> i64 {
                     number.push_str(&rows[n].chars().nth(i).unwrap().to_string());
                 }
 
+                // If this column is a gutter, in other words, no number, don't push it.
                 if number.trim().is_empty() {
                     continue;
                 }
 
-                cols.push(number);
+                col.push(number.trim().parse().unwrap());
 
-                match symbol {
+                match operator {
                     '*' => {
-                        total += cols
-                            .iter()
-                            .map(|n| n.trim().parse::<i64>().unwrap())
-                            .product::<i64>();
+                        total += col.iter().product::<i64>();
 
-                        cols.clear();
+                        col.clear();
                     }
                     '+' => {
-                        total += cols
-                            .iter()
-                            .map(|n| n.trim().parse::<i64>().unwrap())
-                            .sum::<i64>();
+                        total += col.iter().sum::<i64>();
 
-                        cols.clear();
+                        col.clear();
                     }
                     _ => (),
                 }
