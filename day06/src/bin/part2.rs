@@ -12,6 +12,9 @@ fn run(input: &str) -> i64 {
     // Create something to hold a column of numbers.
     let mut col: Vec<i64> = Vec::new();
 
+    // And something to hold our number as we build it.
+    let mut number = String::new();
+
     // And an accumulator for the total.
     let mut total: i64 = 0;
 
@@ -21,8 +24,6 @@ fn run(input: &str) -> i64 {
         let operator = operators.chars().nth(i).unwrap();
         match operator {
             '*' | '+' | ' ' => {
-                let mut number = String::new();
-
                 for n in 0..rows.len() {
                     number.push_str(&rows[n].chars().nth(i).unwrap().to_string());
                 }
@@ -33,6 +34,7 @@ fn run(input: &str) -> i64 {
                 }
 
                 col.push(number.trim().parse().unwrap());
+                number.clear();
 
                 match operator {
                     '*' => {
