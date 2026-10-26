@@ -1,6 +1,6 @@
 fn main() {
     let input = include_str!("../../input.txt");
-    println!("{}", run(input.trim()))
+    println!("{}", run(input))
 }
 
 fn run(input: &str) -> i64 {
@@ -16,7 +16,7 @@ fn run(input: &str) -> i64 {
             number.push(rows[row].chars().nth(index).unwrap());
         }
 
-        if number.trim().is_empty() && operator == ' ' {
+        if number.trim().is_empty() && operator.is_whitespace() {
             continue;
         }
 
