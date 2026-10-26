@@ -4,53 +4,35 @@ fn main() {
 }
 
 fn run(input: &str) -> i64 {
-    // Split the input on new lines.
     let mut rows: Vec<&str> = input.lines().collect();
-    // Pop off the last row, which are the operators, but also maybe whitespace.
     let operators: &str = rows.pop().unwrap();
-
-    // Create something to hold a column of numbers.
-    let mut col: Vec<i64> = Vec::new();
-
-    // And something to hold our number as we build it.
+    let mut operands: Vec<i64> = Vec::new();
     let mut number: String = String::new();
-
-    // And an accumulator for the total.
     let mut total: i64 = 0;
 
-    // Iterate over the operators in reverse.
-    for i in (0..operators.len()).rev() {
-        // Operator maybe whitespace, which means either a gutter between columns or a column.
-        let operator = operators.chars().nth(i).unwrap();
+    for index in (0..operators.len()).rev() {
+        let operator: char = operators.chars().nth(index).unwrap();
         match operator {
             '*' | '+' | ' ' => {
-                for n in 0..rows.len() {
-                    number.push_str(&rows[n].chars().nth(i).unwrap().to_string());
+                for row in 0..rows.len() {
+                    number.push_str(&rows[row].chars().nth(index).unwrap().to_string());
                 }
 
-                // If this column is a gutter, in other words, no number, don't push it.
                 if number.trim().is_empty() {
                     continue;
                 }
 
-                // We have a number, parse it and push it.
-                col.push(number.trim().parse().unwrap());
-                // Clear number, so we can start building the next one.
+                operands.push(number.trim().parse().unwrap());
                 number.clear();
 
-                // Do the math if we've reached a math operator.
                 match operator {
                     '*' => {
-                        total += col.iter().product::<i64>();
-
-                        // Clear out the column, so we can start the next.
-                        col.clear();
+                        total += operands.iter().product::<i64>();
+                        operands.clear();
                     }
                     '+' => {
-                        total += col.iter().sum::<i64>();
-
-                        // Clear out the column, so we can start the next.
-                        col.clear();
+                        total += operands.iter().sum::<i64>();
+                        operands.clear();
                     }
                     _ => (),
                 }
