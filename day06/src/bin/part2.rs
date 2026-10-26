@@ -12,30 +12,25 @@ fn run(input: &str) -> i64 {
 
     for index in (0..operators.len()).rev() {
         let operator: char = operators.chars().nth(index).unwrap();
+        for row in 0..rows.len() {
+            number.push(rows[row].chars().nth(index).unwrap());
+        }
+
+        if number.trim().is_empty() && operator == ' ' {
+            continue;
+        }
+
+        operands.push(number.trim().parse().unwrap());
+        number.clear();
+
         match operator {
-            '*' | '+' | ' ' => {
-                for row in 0..rows.len() {
-                    number.push_str(&rows[row].chars().nth(index).unwrap().to_string());
-                }
-
-                if number.trim().is_empty() {
-                    continue;
-                }
-
-                operands.push(number.trim().parse().unwrap());
-                number.clear();
-
-                match operator {
-                    '*' => {
-                        total += operands.iter().product::<i64>();
-                        operands.clear();
-                    }
-                    '+' => {
-                        total += operands.iter().sum::<i64>();
-                        operands.clear();
-                    }
-                    _ => (),
-                }
+            '*' => {
+                total += operands.iter().product::<i64>();
+                operands.clear();
+            }
+            '+' => {
+                total += operands.iter().sum::<i64>();
+                operands.clear();
             }
             _ => (),
         }
