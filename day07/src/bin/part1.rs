@@ -8,7 +8,7 @@ fn main() {
     println!("{}", run(input))
 }
 
-fn run(input: &str) -> i64 {
+fn run(input: &str) -> usize {
     let mut splitters: Vec<Splitter> = Vec::new();
     let mut manifold: Vec<&str> = input.lines().collect();
     manifold.retain(|row| row.contains('S') | row.contains('^'));
@@ -47,7 +47,7 @@ fn run(input: &str) -> i64 {
         }
     }
 
-    splitters.len() as i64
+    splitters.len()
 }
 
 #[cfg(test)]
