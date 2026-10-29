@@ -1,3 +1,4 @@
+#[derive(Debug, PartialEq, Eq, Clone)]
 struct Splitter {
     x: usize,
     y: usize,
@@ -10,33 +11,39 @@ fn main() {
 
 fn run(input: &str) -> usize {
     let mut splitters: Vec<Splitter> = Vec::new();
-    let manifold: Vec<&str> = input
-        .lines()
-        .filter(|line| line.contains('S') | line.contains('^'))
-        .collect();
+    let manifold: Vec<&str> = input.lines().filter(|line| line.contains('^')).collect();
+
+    splitters.push(Splitter {
+        x: manifold[0].chars().position(|c| c == '^').unwrap(),
+        y: 0,
+    });
 
     for y in 1..manifold.len() {
-        let potential_splitters: Vec<(usize, char)> =
-            manifold[y].char_indices().filter(|c| c.1 == '^').collect();
+        let potentials: Vec<Splitter> = manifold[y]
+            .char_indices()
+            .filter_map(|(x, c)| {
+                if c == '^' {
+                    Some(Splitter { x: x, y: y })
+                } else {
+                    None
+                }
+            })
+            .collect();
 
-        for (x, _) in potential_splitters {
-            if manifold[y - 1].chars().nth(x).unwrap() == 'S' {
-                splitters.push(Splitter { x, y });
-            }
-
-            for level in (1..y).rev() {
-                if manifold[level].chars().nth(x).unwrap() == '^' {
+        for splitter in potentials.iter() {
+            for row in (0..y).rev() {
+                if manifold[row].chars().nth(splitter.x).unwrap() == '^' {
                     break;
                 }
 
-                if manifold[level].chars().nth(x - 1).unwrap() == '^'
-                    || manifold[level].chars().nth(x + 1).unwrap() == '^'
+                if manifold[row].chars().nth(splitter.x - 1).unwrap() == '^'
+                    || manifold[row].chars().nth(splitter.x + 1).unwrap() == '^'
                 {
-                    if splitters.iter().find(|s| s.x == x && s.y == y).is_some() {
+                    if splitters.iter().find(|&s| s == splitter).is_some() {
                         continue;
                     }
 
-                    splitters.push(Splitter { x, y });
+                    splitters.push(splitter.clone());
                 }
             }
         }
