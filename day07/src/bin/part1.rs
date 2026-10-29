@@ -10,23 +10,18 @@ fn main() {
 
 fn run(input: &str) -> usize {
     let mut splitters: Vec<Splitter> = Vec::new();
-    let mut manifold: Vec<&str> = input.lines().collect();
-    manifold.retain(|row| row.contains('S') | row.contains('^'));
+    let manifold: Vec<&str> = input
+        .lines()
+        .filter(|line| line.contains('S') | line.contains('^'))
+        .collect();
 
     for y in 1..manifold.len() {
-        let potential_splitters: Vec<(usize, char)> = manifold[y]
-            .char_indices()
-            .filter(|(_, c)| *c == '^')
-            .collect();
+        let potential_splitters: Vec<(usize, char)> =
+            manifold[y].char_indices().filter(|c| c.1 == '^').collect();
 
         for (x, _) in potential_splitters {
-            if splitters.iter().find(|s| s.x == x && s.y == y).is_some() {
-                continue;
-            }
-
             if manifold[y - 1].chars().nth(x).unwrap() == 'S' {
                 splitters.push(Splitter { x, y });
-                continue;
             }
 
             for level in (1..y).rev() {
