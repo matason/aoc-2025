@@ -1,4 +1,4 @@
-#[derive(Debug, PartialEq, Eq, Clone)]
+#[derive(Debug, PartialEq, Clone)]
 struct Splitter {
     x: usize,
     y: usize,
@@ -19,31 +19,20 @@ fn run(input: &str) -> usize {
     });
 
     for y in 1..manifold.len() {
-        let potentials: Vec<Splitter> = manifold[y]
-            .char_indices()
-            .filter_map(|(x, c)| {
-                if c == '^' {
-                    Some(Splitter { x: x, y: y })
-                } else {
-                    None
-                }
-            })
-            .collect();
-
-        for splitter in potentials.iter() {
-            for row in (0..y).rev() {
-                if manifold[row].chars().nth(splitter.x).unwrap() == '^' {
+        for (x, _) in manifold[y].char_indices().filter(|(_, c)| *c == '^') {
+            for layer in (0..y).rev() {
+                if manifold[layer].chars().nth(x).unwrap() == '^' {
                     break;
                 }
 
-                if manifold[row].chars().nth(splitter.x - 1).unwrap() == '^'
-                    || manifold[row].chars().nth(splitter.x + 1).unwrap() == '^'
+                if manifold[layer].chars().nth(x - 1).unwrap() == '^'
+                    || manifold[layer].chars().nth(x + 1).unwrap() == '^'
                 {
-                    if splitters.iter().find(|&s| s == splitter).is_some() {
+                    if splitters.iter().find(|&s| s.x == x && s.y == y).is_some() {
                         continue;
                     }
 
-                    splitters.push(splitter.clone());
+                    splitters.push(Splitter { x, y });
                 }
             }
         }
