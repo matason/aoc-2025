@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-#[derive(Debug, PartialEq, Clone)]
+#[derive(Debug, Hash, Eq, PartialEq, Clone)]
 struct Splitter {
     x: usize,
     y: usize,
@@ -40,17 +40,17 @@ fn run(input: &str) -> usize {
         }
     }
 
-    let mut cache: HashMap<(usize, usize), usize> = HashMap::new();
-    find_paths(&splitters[0], &splitters, &manifold, &mut cache)
+    let mut cache: HashMap<Splitter, usize> = HashMap::new();
+    count_pathways(&splitters[0], &splitters, &manifold, &mut cache)
 }
 
-fn find_paths(
+fn count_pathways(
     splitter: &Splitter,
     splitters: &Vec<Splitter>,
     manifold: &Vec<&str>,
-    cache: &mut HashMap<(usize, usize), usize>,
+    cache: &mut HashMap<Splitter, usize>,
 ) -> usize {
-    if splitter.y >= manifold.len() - 1 {
+    if splitter.y == manifold.len() - 1 {
         if splitters.contains(splitter) {
             return 2;
         } else {
@@ -58,20 +58,12 @@ fn find_paths(
         }
     }
 
-    if let Some(count) = cache.get(&(splitter.x, splitter.y)) {
+    if let Some(count) = cache.get(splitter) {
         return *count;
     }
 
     let count = if splitters.contains(splitter) {
-        find_paths(
-            &Splitter {
-                x: splitter.x + 1,
-                y: splitter.y + 1,
-            },
-            splitters,
-            manifold,
-            cache,
-        ) + find_paths(
+        count_pathways(
             &Splitter {
                 x: splitter.x - 1,
                 y: splitter.y + 1,
@@ -79,9 +71,17 @@ fn find_paths(
             splitters,
             manifold,
             cache,
+        ) + count_pathways(
+            &Splitter {
+                x: splitter.x + 1,
+                y: splitter.y + 1,
+            },
+            splitters,
+            manifold,
+            cache,
         )
     } else {
-        find_paths(
+        count_pathways(
             &Splitter {
                 x: splitter.x,
                 y: splitter.y + 1,
@@ -92,12 +92,13 @@ fn find_paths(
         )
     };
 
-    cache.insert((splitter.x, splitter.y), count);
+    cache.insert(splitter.clone(), count);
 
     count
 }
 
 #[cfg(test)]
+
 mod tests {
     use super::*;
 
