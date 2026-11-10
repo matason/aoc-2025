@@ -1,6 +1,6 @@
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
-#[derive(Debug, Hash, PartialEq, Eq, Clone)]
+#[derive(Debug, Hash, PartialEq, Eq, Clone, Copy)]
 struct JunctionBox {
     x: i64,
     y: i64,
@@ -13,10 +13,8 @@ fn main() {
 }
 
 fn run(input: &str) -> usize {
-    let mut distances: HashMap<(&JunctionBox, &JunctionBox), i64> = HashMap::new();
-    let mut sorted: BTreeMap<i64, (&JunctionBox, &JunctionBox)> = BTreeMap::new();
-
-    let points: Vec<JunctionBox> = input
+    // Convert input into a Vec of junction boxes.
+    let junction_boxes: Vec<JunctionBox> = input
         .lines()
         .map(|line| {
             let coordinates: Vec<&str> = line.split(',').collect();
@@ -29,9 +27,13 @@ fn run(input: &str) -> usize {
         })
         .collect();
 
-    // Calculate distance between points for all combinations of points.
-    for outer_point in points.iter() {
-        for inner_point in points.iter() {
+    // Calculate distance between all combinations of junction boxes.
+    // Not ideal to be using a pair of junction boxes as the key, as they can be in different order.
+    let mut distances: HashMap<(&JunctionBox, &JunctionBox), i64> = HashMap::new();
+    let mut sorted: BTreeMap<i64, (&JunctionBox, &JunctionBox)> = BTreeMap::new();
+
+    for outer_point in junction_boxes.iter() {
+        for inner_point in junction_boxes.iter() {
             if outer_point == inner_point {
                 continue;
             }
@@ -52,14 +54,40 @@ fn run(input: &str) -> usize {
         }
     }
 
-    dbg!(distances.len());
-    dbg!(sorted.len());
+    // Something to store our circuits in.
+    let mut circuits: Vec<HashSet<JunctionBox>> = Vec::new();
 
-    // For the 10 closest junction boxes, work out the circuits.
-    // for (_, (start, end)) in sorted.iter().take(10) {
-    // }
+    // The two closest junction boxes form a circuit.
+    let (_, (first, second)) = sorted.pop_first().unwrap();
+    let first_circuit: HashSet<JunctionBox> = HashSet::from([*first, *second]);
+    circuits.push(first_circuit);
 
-    0
+    for (_, (start, end)) in sorted.iter().take(10) {
+        let mut found: bool = false;
+
+        // Do we have a circuit that contains either of the junction boxes?
+        let immutable_circuits = circuits.clone();
+        for (index, junction_boxes) in immutable_circuits.iter().enumerate() {
+            if junction_boxes.contains(*start) || junction_boxes.contains(*end) {
+                circuits[index].insert(**start);
+                circuits[index].insert(**end);
+                found = true;
+                break;
+            }
+        }
+
+        if found == false {
+            circuits.push(HashSet::from([**start, **end]));
+        }
+    }
+
+    circuits.sort_by(|a, b| b.len().cmp(&a.len()));
+
+    circuits
+        .iter()
+        .take(3)
+        .into_iter()
+        .fold(1, |acc, c| acc * c.len())
 }
 
 #[cfg(test)]
@@ -69,7 +97,7 @@ mod tests {
     #[test]
     fn if_this_works_its_going_to_be_brilliant() {
         assert_eq!(
-            0,
+            40,
             run("162,817,812
 57,618,57
 906,360,560
