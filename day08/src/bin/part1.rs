@@ -1,7 +1,7 @@
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{HashMap, HashSet};
 
-#[derive(Debug, Hash, PartialEq, Eq, Clone, Copy)]
-struct JunctionBox {
+#[derive(Debug, PartialEq, Eq, Hash, Clone, Copy)]
+struct Box {
     x: i64,
     y: i64,
     z: i64,
@@ -13,71 +13,65 @@ fn main() {
 }
 
 fn run(input: &str) -> usize {
-    // Convert input into a Vec of junction boxes.
-    let junction_boxes: Vec<JunctionBox> = input
+    let boxes: Vec<Box> = input
         .lines()
         .map(|line| {
-            let coordinates: Vec<&str> = line.split(',').collect();
+            let coordinates: Vec<i64> = line
+                .split(",")
+                .map(|coordinate| coordinate.parse().unwrap())
+                .collect();
 
-            JunctionBox {
-                x: coordinates[0].parse().unwrap(),
-                y: coordinates[1].parse().unwrap(),
-                z: coordinates[2].parse().unwrap(),
+            Box {
+                x: coordinates[0],
+                y: coordinates[1],
+                z: coordinates[2],
             }
         })
         .collect();
 
-    // Calculate distance between all combinations of junction boxes.
-    // Not ideal to be using a pair of junction boxes as the key, as they can be in different order.
-    let mut distances: HashMap<(&JunctionBox, &JunctionBox), i64> = HashMap::new();
-    let mut sorted: BTreeMap<i64, (&JunctionBox, &JunctionBox)> = BTreeMap::new();
-
-    for outer_point in junction_boxes.iter() {
-        for inner_point in junction_boxes.iter() {
-            if outer_point == inner_point {
+    let mut pairs: HashMap<(&Box, &Box), f64> = HashMap::new();
+    for p in boxes.iter() {
+        for q in boxes.iter() {
+            if p == q {
                 continue;
             }
 
-            if distances.get(&(outer_point, inner_point)).is_some()
-                || distances.get(&(inner_point, outer_point)).is_some()
-            {
+            if pairs.contains_key(&(p, q)) || pairs.contains_key(&(q, p)) {
                 continue;
             }
 
-            let distance = (i64::pow(outer_point.x - inner_point.x, 2)
-                + i64::pow(outer_point.y - inner_point.y, 2)
-                + i64::pow(outer_point.z - inner_point.z, 2))
-            .isqrt();
+            let distance: f64 = (((p.x as f64 - q.x as f64).powf(2.0))
+                + ((p.y as f64 - q.y as f64).powf(2.0))
+                + ((p.z as f64 - q.z as f64).powf(2.0)))
+            .sqrt();
 
-            distances.insert((outer_point, inner_point), distance);
-            sorted.insert(distance, (outer_point, inner_point));
+            pairs.insert((p, q), distance);
         }
     }
 
-    // Something to store our circuits in.
-    let mut circuits: Vec<HashSet<JunctionBox>> = Vec::new();
+    let mut sorted_pairs: Vec<(&(&Box, &Box), &f64)> = pairs.iter().collect();
+    sorted_pairs.sort_by(|((_, _), a), ((_, _), b)| a.partial_cmp(b).unwrap());
 
-    // The two closest junction boxes form a circuit.
-    let (_, (first, second)) = sorted.pop_first().unwrap();
-    let first_circuit: HashSet<JunctionBox> = HashSet::from([*first, *second]);
-    circuits.push(first_circuit);
+    let mut circuits: Vec<HashSet<Box>> = Vec::new();
+    for ((p, q), _) in sorted_pairs.iter().take(1000) {
+        let mut found: HashSet<Box> = HashSet::new();
 
-    for (_, (start, end)) in sorted.iter().take(10) {
-        let mut found: bool = false;
-
-        // Do we have a circuit that contains either of the junction boxes?
-        let immutable_circuits = circuits.clone();
-        for (index, junction_boxes) in immutable_circuits.iter().enumerate() {
-            if junction_boxes.contains(*start) || junction_boxes.contains(*end) {
-                circuits[index].insert(**start);
-                circuits[index].insert(**end);
-                found = true;
+        for i in 0..circuits.len() {
+            if circuits.get(i).is_none() {
                 break;
+            }
+
+            if circuits[i].contains(p) || circuits[i].contains(q) {
+                found = found.union(&circuits.remove(i)).map(|f| *f).collect();
             }
         }
 
-        if found == false {
-            circuits.push(HashSet::from([**start, **end]));
+        if found.len() > 0 {
+            found.insert(**p);
+            found.insert(**q);
+            circuits.push(found);
+        } else {
+            circuits.push(HashSet::from([**p, **q]));
         }
     }
 
@@ -86,8 +80,7 @@ fn run(input: &str) -> usize {
     circuits
         .iter()
         .take(3)
-        .into_iter()
-        .fold(1, |acc, c| acc * c.len())
+        .fold(1, |acc, circuit| acc * circuit.len())
 }
 
 #[cfg(test)]
