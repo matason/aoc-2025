@@ -1,9 +1,14 @@
-use std::collections::HashMap;
-
-#[derive(Debug, PartialEq, Eq, Hash, Clone, Copy)]
+#[derive(Debug, Hash, PartialEq, Eq, Clone, Copy)]
 struct Tile {
     x: usize,
     y: usize,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+struct Rectangle {
+    a: Tile,
+    b: Tile,
+    area: usize,
 }
 
 fn main() {
@@ -23,26 +28,29 @@ fn run(input: &str) -> usize {
         })
         .collect();
 
-    let mut areas: HashMap<(Tile, Tile), usize> = HashMap::new();
+    let mut rectangles: Vec<Rectangle> = Vec::new();
     for p in tiles.iter() {
         for q in tiles.iter() {
             if p == q {
                 continue;
             }
 
-            if areas.contains_key(&(*p, *q)) || areas.contains_key(&(*q, *p)) {
+            let rectangle: Rectangle = Rectangle {
+                a: *p,
+                b: *q,
+                area: (usize::abs_diff(p.x, q.x) + 1) * (usize::abs_diff(p.y, q.y) + 1),
+            };
+
+            if rectangles.contains(&rectangle) {
                 continue;
             }
-            let area = (usize::abs_diff(p.x, q.x) + 1) * (usize::abs_diff(p.y, q.y) + 1);
 
-            areas.insert((*p, *q), area);
+            rectangles.push(rectangle);
         }
     }
 
-    let mut sorted_tiles: Vec<(&(Tile, Tile), &usize)> = areas.iter().collect();
-    sorted_tiles.sort_by(|((_, _), a), ((_, _), b)| b.partial_cmp(a).unwrap());
-
-    *sorted_tiles.first().unwrap().1
+    rectangles.sort_by(|a, b| b.area.cmp(&a.area));
+    rectangles[0].area
 }
 
 #[cfg(test)]
