@@ -1,14 +1,9 @@
-#[derive(Debug, Hash, PartialEq, Eq, Clone, Copy)]
-struct Tile {
+use std::collections::HashMap;
+
+#[derive(Debug, PartialEq, Eq, Clone, Copy, Hash)]
+struct Corner {
     x: usize,
     y: usize,
-}
-
-#[derive(Debug, PartialEq, Eq)]
-struct Rectangle {
-    a: Tile,
-    b: Tile,
-    area: usize,
 }
 
 fn main() {
@@ -17,40 +12,40 @@ fn main() {
 }
 
 fn run(input: &str) -> usize {
-    let tiles: Vec<Tile> = input
+    let corners: Vec<Corner> = input
         .lines()
         .map(|line| {
             let coordinates: Vec<&str> = line.split(",").collect();
-            Tile {
+
+            Corner {
                 x: coordinates[0].parse().unwrap(),
                 y: coordinates[1].parse().unwrap(),
             }
         })
         .collect();
 
-    let mut rectangles: Vec<Rectangle> = Vec::new();
-    for p in tiles.iter() {
-        for q in tiles.iter() {
+    let mut rectangles: HashMap<(&Corner, &Corner), usize> = HashMap::new();
+    for p in corners.iter() {
+        for q in corners.iter() {
             if p == q {
                 continue;
             }
 
-            let rectangle: Rectangle = Rectangle {
-                a: *p,
-                b: *q,
-                area: (usize::abs_diff(p.x, q.x) + 1) * (usize::abs_diff(p.y, q.y) + 1),
-            };
-
-            if rectangles.contains(&rectangle) {
+            if rectangles.contains_key(&(p, q)) || rectangles.contains_key(&(q, p)) {
                 continue;
             }
 
-            rectangles.push(rectangle);
+            rectangles.insert(
+                (p, q),
+                (usize::abs_diff(p.x, q.x) + 1) * (usize::abs_diff(p.y, q.y) + 1),
+            );
         }
     }
 
-    rectangles.sort_by(|a, b| b.area.cmp(&a.area));
-    rectangles[0].area
+    let mut sorted: Vec<_> = rectangles.iter().collect();
+    sorted.sort_by(|(_, a), (_, b)| b.cmp(a));
+    
+    *sorted[0].1
 }
 
 #[cfg(test)]
