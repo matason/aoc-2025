@@ -50,6 +50,7 @@ impl Machine {
 impl Debug for Machine {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let lights: String = self.lights.iter().collect::<String>();
+
         let buttons: Vec<String> = self
             .buttons
             .iter()
@@ -57,8 +58,8 @@ impl Debug for Machine {
             .collect();
 
         f.debug_struct("Machine")
-            .field("Lights", &lights)
-            .field("Buttons", &buttons.join(","))
+            .field("lights", &lights)
+            .field("buttons", &buttons.join(","))
             .finish()
     }
 }
@@ -67,8 +68,7 @@ struct Matrix {
     matrix: Vec<Vec<char>>,
     row_count: usize,
     column_count: usize,
-    free: Vec<usize>,
-    pivot: Vec<(usize, usize)>,
+    meta: MatrixMeta,
 }
 
 impl Matrix {
@@ -80,30 +80,166 @@ impl Matrix {
             matrix,
             row_count,
             column_count,
-            free: Vec::new(),
-            pivot: Vec::new(),
+            meta: MatrixMeta {
+                free_variables: Vec::new(),
+                pivots: Vec::new(),
+            },
         }
     }
 
-    fn remove(&mut self, index: usize) -> Vec<char> {
-        self.matrix.remove(index)
+    fn augment(machine: &Machine) -> Self {
+        let mut matrix: Matrix =
+            Matrix::new(vec![vec!['0'; machine.buttons.len()]; machine.lights.len()]);
+
+        for (col, _) in machine.buttons.iter().enumerate() {
+            for row in 0..machine.lights.len() {
+                matrix[row][col] = *machine.buttons[col].get(row).unwrap();
+            }
+        }
+
+        for (row, light) in machine.lights.iter().enumerate() {
+            matrix[row].push(*light);
+        }
+
+        matrix
     }
 
-    fn insert(&mut self, index: usize, row: Vec<char>) -> () {
+    fn reduce(&mut self, pivot: Pivot) -> &mut Self {
+        self.swap(pivot);
+
+        match self.matrix[pivot.row][pivot.col] {
+            '0' => {
+                self.meta.free_variables.push(pivot.col);
+
+                if pivot.col < self.column_count - 1 {
+                    return self.reduce(Pivot::new(pivot.row, pivot.col + 1));
+                }
+            }
+            '1' => {
+                self.meta.pivots.push(pivot);
+
+                let mut rows: Vec<usize> = Vec::new();
+                for r in 0..self.row_count {
+                    if r == pivot.row || self.matrix[r][pivot.col] == '0' {
+                        continue;
+                    }
+
+                    rows.push(r);
+                }
+
+                if rows.len() > 0 {
+                    for i in rows.iter() {
+                        self.xor(pivot, *i);
+                    }
+                }
+
+                if self.meta.pivots.len() == self.row_count {
+                    for c in pivot.col + 1..self.column_count {
+                        self.meta.free_variables.push(c);
+                    }
+
+                    return self;
+                }
+
+                let c = (pivot.col + 1).min(self.column_count - 1);
+                let r = (pivot.row + 1).min(self.row_count - 1);
+                if pivot.col < self.column_count - 1 || pivot.row < self.row_count - 1 {
+                    return self.reduce(Pivot::new(r, c));
+                }
+            }
+            _ => panic!("Found an unexpected value in the matrix"),
+        }
+
+        self
+    }
+
+    fn substitute(&mut self) -> Vec<Vec<usize>> {
+        let mut pivots: HashMap<usize, Vec<usize>> = HashMap::new();
+        let mut targets: HashMap<usize, usize> = HashMap::new();
+
+        for pivot in self.meta.pivots.iter() {
+            targets.insert(
+                pivot.col,
+                self.matrix[pivot.row][self.column_count]
+                    .to_digit(2)
+                    .unwrap() as usize,
+            );
+            pivots.insert(
+                pivot.col,
+                self.matrix[pivot.row].iter().enumerate().fold(
+                    Vec::new(),
+                    |mut acc, (index, c)| {
+                        if *c == '1' && index > pivot.col && index < self.column_count {
+                            acc.push(index);
+                        }
+
+                        acc
+                    },
+                ),
+            );
+        }
+
+        let mut results: Vec<Vec<usize>> = Vec::new();
+        let rows = 1usize << self.meta.free_variables.len();
+
+        for row in 0..rows {
+            let mut result = vec![0usize; self.column_count];
+            for (i, free) in self.meta.free_variables.iter().enumerate() {
+                result[*free] = (row >> i) & 1;
+            }
+            results.push(result);
+        }
+
+        for (col, pivot) in pivots.iter() {
+            for result in results.iter_mut() {
+                let mut variables: Vec<usize> = Vec::with_capacity(pivot.len() + 1);
+                variables.push(targets[col]);
+                for p in pivot.iter() {
+                    variables.push(result[*p]);
+                }
+
+                result[*col] = variables.iter().fold(0, |acc, v| acc ^ v);
+            }
+        }
+
+        results
+    }
+
+    fn insert(&mut self, index: usize, row: Vec<char>) -> &mut Self {
         self.matrix.insert(index, row);
+
+        self
     }
 
-    fn xor(&mut self, pivot: usize, row: usize) -> () {
-        let p = self.matrix[pivot].clone().iter().collect::<String>();
-        let r = self.matrix[row].clone().iter().collect::<String>();
-        let l = p.len().max(r.len());
+    fn swap(&mut self, pivot: Pivot) -> &mut Self {
+        if self.matrix[pivot.row][pivot.col] == '0' {
+            for r in pivot.row..self.row_count {
+                if self.matrix[r][pivot.col] == '1' && r > pivot.row {
+                    let row = self.matrix.remove(r);
+                    self.matrix.insert(pivot.row, row);
+                    break;
+                }
+            }
+        }
 
+        self
+    }
+
+    fn xor(&mut self, pivot: Pivot, row: usize) -> &mut Self {
+        let p = self.matrix[pivot.row].clone().iter().collect::<String>();
+        let r = self.matrix[row].clone().iter().collect::<String>();
+        let length = p.len().max(r.len());
         let result = u64::from_str_radix(&r, 2).unwrap() ^ u64::from_str_radix(&p, 2).unwrap();
+
         self.matrix.remove(row);
         self.insert(
             row,
-            format!("{:0l$b}", result).chars().collect::<Vec<char>>(),
+            format!("{:0length$b}", result)
+                .chars()
+                .collect::<Vec<char>>(),
         );
+
+        self
     }
 }
 
@@ -115,8 +251,8 @@ impl Debug for Matrix {
             .map(|row| row.iter().collect::<String>())
             .collect();
 
-        f.debug_struct("Machine")
-            .field("Matrix", &matrix)
+        f.debug_struct("Matrix")
+            .field("matrix", &matrix)
             .finish_non_exhaustive()
     }
 }
@@ -134,144 +270,30 @@ impl IndexMut<usize> for Matrix {
     }
 }
 
-fn augment(machine: &Machine) -> Matrix {
-    let mut matrix: Matrix =
-        Matrix::new(vec![vec!['0'; machine.buttons.len()]; machine.lights.len()]);
-
-    for (col, _) in machine.buttons.iter().enumerate() {
-        for row in 0..machine.lights.len() {
-            matrix[row][col] = *machine.buttons[col].get(row).unwrap();
-        }
-    }
-
-    for (row, light) in machine.lights.iter().enumerate() {
-        matrix[row].push(*light);
-    }
-
-    matrix
+struct MatrixMeta {
+    free_variables: Vec<usize>,
+    pivots: Vec<Pivot>,
 }
 
-fn swap(mut matrix: Matrix, col: usize, row: usize) -> Matrix {
-    if matrix[row][col] == '1' {
-        return matrix;
-    }
-
-    for r in row..matrix.row_count {
-        if matrix[r][col] == '1' && r > row {
-            let swap = matrix.remove(r);
-            matrix.insert(row, swap);
-            break;
-        }
-    }
-
-    matrix
+#[derive(Debug, Clone, Copy)]
+struct Pivot {
+    row: usize,
+    col: usize,
 }
 
-fn eliminate(mut matrix: Matrix, col: usize, row: usize) -> Matrix {
-    matrix = swap(matrix, col, row);
-
-    match matrix[row][col] {
-        '0' => {
-            matrix.free.push(col);
-
-            if col < matrix.column_count - 1 {
-                return eliminate(matrix, col + 1, row);
-            }
-        }
-        '1' => {
-            matrix.pivot.push((col, row));
-
-            let mut rows: Vec<usize> = Vec::new();
-            for r in 0..matrix.row_count {
-                if r == row || matrix[r][col] == '0' {
-                    continue;
-                }
-
-                rows.push(r);
-            }
-
-            if rows.len() > 0 {
-                for i in rows.iter() {
-                    matrix.xor(row, *i);
-                }
-            }
-
-            if matrix.pivot.len() == matrix.row_count {
-                for c in col + 1..matrix.column_count {
-                    matrix.free.push(c);
-                }
-
-                return matrix;
-            }
-
-            let c = (col + 1).min(matrix.column_count - 1);
-            let r = (row + 1).min(matrix.row_count - 1);
-            if col < matrix.column_count - 1 || row < matrix.row_count - 1 {
-                return eliminate(matrix, c, r);
-            }
-        }
-        _ => panic!("Found an unexpected value in the matrix"),
+impl Pivot {
+    fn new(row: usize, col: usize) -> Self {
+        Pivot { row, col }
     }
-
-    matrix
 }
 
-fn read(matrix: Matrix) -> Vec<Vec<usize>> {
-    let mut pivots: HashMap<usize, Vec<usize>> = HashMap::new();
-    let mut targets: HashMap<usize, usize> = HashMap::new();
-    for (col, row) in matrix.pivot.iter() {
-        targets.insert(
-            *col,
-            matrix[*row][matrix.column_count].to_digit(2).unwrap() as usize,
-        );
-        pivots.insert(
-            *col,
-            matrix[*row]
-                .iter()
-                .enumerate()
-                .fold(Vec::new(), |mut acc, (index, c)| {
-                    if *c == '1' && index > *col && index < matrix.column_count {
-                        acc.push(index);
-                    }
-
-                    acc
-                }),
-        );
-    }
-
-    let mut results: Vec<Vec<usize>> = Vec::new();
-    let rows = 1usize << matrix.free.len();
-
-    for row in 0..rows {
-        let mut result = vec![0usize; matrix.column_count];
-        for (i, free) in matrix.free.iter().enumerate() {
-            result[*free] = (row >> i) & 1;
-        }
-        results.push(result);
-    }
-
-    for (col, pivot) in pivots.iter() {
-        for result in results.iter_mut() {
-            let mut variables: Vec<usize> = Vec::with_capacity(pivot.len() + 1);
-            variables.push(targets[col]);
-            for p in pivot.iter() {
-                variables.push(result[*p]);
-            }
-
-            result[*col] = variables.iter().fold(0, |acc, v| acc ^ v);
-        }
-    }
-
-    results
-}
-
-fn count(results: Vec<Vec<usize>>) -> usize {
+fn read(results: Vec<Vec<usize>>) -> usize {
     let count: Option<usize> = results
         .iter()
         .map(|result| result.iter().filter(|v| **v == 1).count())
         .min();
 
-    count.unwrap_or(0_usize)
+    count.unwrap()
 }
 
 fn main() {
@@ -286,7 +308,10 @@ fn run(input: &str) -> usize {
         .collect();
 
     machines.iter().fold(0, |acc, machine| {
-        acc + count(read(eliminate(augment(machine), 0, 0)))
+        acc + read(Matrix::substitute(Matrix::reduce(
+            &mut Matrix::augment(machine),
+            Pivot::new(0, 0),
+        )))
     })
 }
 
